@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intake Journal</title>
+</head>
+<body>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kosugi+Maru&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+.mj-root {
+  --void: #14121f;
+  --panel: #1e1a2e;
+  --panel-raised: #262140;
+  --paper: #f5ede1;
+  --ink: #f2ecf9;
+  --ink-muted: #a79dc4;
+  --ink-faint: #6f668f;
+  --good: #43e0c0;
+  --good-dim: #1f4a44;
+  --fair: #f5b942;
+  --fair-dim: #4a3d1c;
+  --poor: #ff4d6d;
+  --poor-dim: #4a1f2b;
+  --line: rgba(245, 237, 225, 0.10);
+  --line-strong: rgba(245, 237, 225, 0.22);
+
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--void);
+  color: var(--ink);
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+html, body { margin: 0; padding: 0; background: #14121f; }
+
+.mj-root * { box-sizing: border-box; }
+
+.mj-halftone {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(245,237,225,0.05) 1px, transparent 1px);
+  background-size: 14px 14px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mj-glow {
+  position: absolute;
+  top: -120px; right: -120px;
+  width: 360px; height: 360px;
+  background: radial-gradient(circle, rgba(255,77,109,0.16), transparent 65%);
+  filter: blur(10px);
+  pointer-events: none;
+  z-index: 0;
+}
+.mj-glow2 {
+  position: absolute;
+  bottom: -140px; left: -100px;
+  width: 380px; height: 380px;
+  background: radial-gradient(circle, rgba(67,224,192,0.12), transparent 65%);
+  filter: blur(10px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mj-wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+
+/* Header */
+.mj-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.mj-title-block { display: flex; align-items: center; gap: 12px; }
+.mj-mark {
+  position: relative;
+  width: 42px; height: 42px;
+  flex-shrink: 0;
+}
+.mj-mark svg { width: 100%; height: 100%; }
+.mj-title {
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+}
+.mj-title span { color: var(--fair); }
+.mj-subtitle {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+/* Tabs */
+.mj-tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 22px;
+}
+.mj-tab {
+  flex: 1;
+  text-align: center;
+  padding: 9px 8px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.mj-tab:hover { color: var(--ink); }
+.mj-tab.active {
+  background: var(--panel-raised);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.mj-panel { display: none; }
+.mj-panel.active { display: block; animation: mjFadeIn 0.25s ease; }
+@keyframes mjFadeIn { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: translateY(0);} }
+
+/* Day nav */
+.mj-daynav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.mj-daynav-btn {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.mj-daynav-btn:hover { border-color: var(--ink-muted); background: var(--panel-raised); }
+.mj-daynav-label { flex: 1; }
+.mj-daynav-date {
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: 17px;
+}
+.mj-daynav-rel { font-size: 11px; color: var(--ink-muted); }
+.mj-daynav-today {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--good);
+  background: var(--good-dim);
+  border: 1px solid rgba(67,224,192,0.3);
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Day summary bar */
+.mj-daysummary {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--panel-raised);
+  margin-bottom: 24px;
+}
+.mj-daysummary-seg { height: 100%; transition: width 0.3s ease; }
+
+/* Form card */
+.mj-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 22px;
+}
+.mj-card-title {
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: 15px;
+  margin-bottom: 14px;
+  color: var(--ink);
+}
+
+.mj-field-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.mj-chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.mj-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-raised);
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+.mj-chip:hover { color: var(--ink); }
+.mj-chip.active {
+  background: var(--fair);
+  border-color: var(--fair);
+  color: #221a06;
+}
+
+/* Category burst buttons */
+.mj-catrow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.mj-catbtn {
+  position: relative;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-raised);
+  border-radius: 14px;
+  padding: 16px 8px 12px;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  overflow: visible;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+.mj-catbtn:hover { transform: translateY(-1px); }
+.mj-catbtn .mj-burst {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 68px; height: 68px;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  clip-path: polygon(50% 0%, 61% 20%, 80% 10%, 78% 32%, 100% 35%, 85% 50%, 100% 65%, 78% 68%, 80% 90%, 61% 80%, 50% 100%, 39% 80%, 20% 90%, 22% 68%, 0% 65%, 15% 50%, 0% 35%, 22% 32%, 20% 10%, 39% 20%);
+  transition: transform 0.28s cubic-bezier(.2,1.4,.4,1), opacity 0.2s ease;
+  z-index: 0;
+}
+.mj-catbtn.cat-good .mj-burst { background: var(--good); }
+.mj-catbtn.cat-fair .mj-burst { background: var(--fair); }
+.mj-catbtn.cat-poor .mj-burst { background: var(--poor); }
+.mj-catbtn.active .mj-burst { transform: translate(-50%, -50%) scale(1.3) rotate(8deg); opacity: 1; }
+.mj-catbtn.active { border-color: transparent; }
+.mj-catbtn .mj-catlabel {
+  position: relative; z-index: 1;
+  font-size: 13px; font-weight: 700;
+  color: var(--ink-muted);
+  transition: color 0.2s ease;
+}
+.mj-catbtn.active .mj-catlabel { color: #14121f; }
+.mj-catbtn .mj-catsub {
+  position: relative; z-index: 1;
+  font-size: 10px;
+  color: var(--ink-faint);
+  transition: color 0.2s ease;
+  text-align: center;
+}
+.mj-catbtn.active .mj-catsub { color: rgba(20,18,31,0.65); }
+.mj-catbtn .mj-caticon { position: relative; z-index: 1; font-size: 20px; }
+
+.mj-input, .mj-textarea {
+  width: 100%;
+  background: var(--void);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 11px 12px;
+  color: var(--ink);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.mj-input::placeholder, .mj-textarea::placeholder { color: var(--ink-faint); }
+.mj-input:focus, .mj-textarea:focus { border-color: var(--good); }
+.mj-textarea { resize: vertical; min-height: 54px; }
+.mj-field { margin-bottom: 16px; }
+.mj-hint { font-size: 11px; color: var(--ink-faint); margin-top: 6px; }
+
+.mj-submit {
+  width: 100%;
+  padding: 13px;
+  border-radius: 10px;
+  border: none;
+  background: var(--ink);
+  color: var(--void);
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.mj-submit:hover { transform: translateY(-1px); }
+.mj-submit:active { transform: translateY(0); }
+.mj-submit:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* Entry list */
+.mj-meal-group { margin-bottom: 20px; }
+.mj-meal-heading {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mj-meal-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.mj-entry {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.mj-entry.mj-entry-new { animation: mjPop 0.4s ease; }
+@keyframes mjPop {
+  0% { transform: scale(0.92); opacity: 0; }
+  60% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.mj-entry-dot {
+  width: 10px; height: 10px;
+  border-radius: 3px;
+  margin-top: 4px;
+  flex-shrink: 0;
+  transform: rotate(45deg);
+}
+.mj-entry-dot.cat-good { background: var(--good); }
+.mj-entry-dot.cat-fair { background: var(--fair); }
+.mj-entry-dot.cat-poor { background: var(--poor); }
+.mj-entry-body { flex: 1; min-width: 0; }
+.mj-entry-foods { font-size: 14px; font-weight: 600; color: var(--ink); }
+.mj-entry-notes { font-size: 12.5px; color: var(--ink-muted); margin-top: 3px; }
+.mj-entry-meta { font-size: 10.5px; color: var(--ink-faint); margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+.mj-entry-del {
+  background: none; border: none; color: var(--ink-faint);
+  cursor: pointer; font-size: 16px; padding: 2px 4px;
+  flex-shrink: 0; align-self: flex-start;
+  transition: color 0.15s ease;
+}
+.mj-entry-del:hover { color: var(--poor); }
+
+.mj-empty {
+  text-align: center;
+  padding: 34px 16px;
+  color: var(--ink-faint);
+  font-size: 13px;
+}
+.mj-empty .mj-empty-icon { font-size: 26px; margin-bottom: 8px; }
+
+/* Stat cards */
+.mj-statgrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.mj-statcard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+}
+.mj-statval {
+  font-family: 'Kosugi Maru', sans-serif;
+  font-size: 20px;
+}
+.mj-statlabel { font-size: 9.5px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 3px; }
+
+.mj-period-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.mj-period-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+.mj-period-btn.active { background: var(--panel-raised); color: var(--ink); border-color: var(--ink-muted); }
+
+.mj-breakdown-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); margin-bottom: 8px; }
+.mj-breakdown-bar {
+  display: flex;
+  height: 26px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.mj-breakdown-seg {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: rgba(20,18,31,0.75);
+  transition: width 0.3s ease;
+}
+.mj-breakdown-legend { display: flex; gap: 14px; font-size: 11px; color: var(--ink-muted); margin-bottom: 24px; }
+.mj-legend-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 5px; transform: rotate(45deg); }
+
+.mj-chart-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 14px; margin-bottom: 22px; }
+.mj-chart-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); margin-bottom: 14px; }
+.mj-chart-bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; }
+.mj-chart-bar-col { flex: 1; display: flex; flex-direction: column-reverse; height: 100%; border-radius: 3px 3px 0 0; overflow: hidden; background: var(--panel-raised); min-width: 3px; }
+.mj-chart-seg { width: 100%; }
+.mj-chart-range { font-size: 10.5px; color: var(--ink-faint); margin-top: 8px; display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; }
+
+.mj-foodrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.mj-foodrank { font-family: 'JetBrains Mono', monospace; color: var(--ink-faint); font-size: 12px; width: 20px; flex-shrink: 0; }
+.mj-foodname { flex: 1; font-size: 14px; font-weight: 600; min-width: 0; }
+.mj-foodbar { display: flex; height: 7px; width: 90px; border-radius: 999px; overflow: hidden; flex-shrink: 0; background: var(--panel-raised); }
+.mj-foodcount { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-muted); width: 28px; text-align: right; flex-shrink: 0; }
+
+.mj-loading { text-align: center; padding: 60px 20px; color: var(--ink-muted); font-size: 13px; }
+
+@media (max-width: 420px) {
+  .mj-statgrid { grid-template-columns: repeat(2, 1fr); }
+  .mj-catlabel { font-size: 12px; }
+}
+</style>
+
+<div class="mj-root">
+  <div class="mj-halftone"></div>
+  <div class="mj-glow"></div>
+  <div class="mj-glow2"></div>
+  <div class="mj-wrap" id="mj-app">
+    <div class="mj-loading">Waking up the journal…</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+  const CAT_META = {
+    good: { label: 'Good', sub: 'Balanced, whole', icon: '◆', color: 'var(--good)' },
+    fair: { label: 'Fair', sub: 'Reasonable choice', icon: '◈', color: 'var(--fair)' },
+    poor: { label: 'Poor', sub: 'Low nutrition', icon: '◇', color: 'var(--poor)' }
+  };
+  const SCORE = { good: 1, fair: 0.5, poor: 0 };
+
+  let entries = [];
+  let loaded = false;
+  let currentTab = 'journal';
+  let currentDate = todayStr();
+  let formMeal = defaultMeal();
+  let formCategory = null;
+  let lastAddedId = null;
+  let trendsPeriod = 30;
+  let foodsPeriod = 30;
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function defaultMeal() {
+    const h = new Date().getHours();
+    if (h < 11) return 'Breakfast';
+    if (h < 15) return 'Lunch';
+    if (h < 21) return 'Dinner';
+    return 'Snack';
+  }
+  function addDays(dateStr, n) {
+    const [y,m,d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    dt.setDate(dt.getDate() + n);
+    return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
+  }
+  function daysBetween(a, b) {
+    const [ay,am,ad] = a.split('-').map(Number);
+    const [by,bm,bd] = b.split('-').map(Number);
+    return Math.round((new Date(by,bm-1,bd) - new Date(ay,am-1,ad)) / 86400000);
+  }
+  function formatDateDisplay(dateStr) {
+    const [y,m,d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    return dt.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+  function relLabel(dateStr) {
+    const diff = daysBetween(dateStr, todayStr());
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    if (diff === -1) return 'Tomorrow';
+    if (diff > 1) return diff + ' days ago';
+    return 'in ' + Math.abs(diff) + ' days';
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function titleCase(s) {
+    return s.replace(/\w\S*/g, t => t.charAt(0).toUpperCase() + t.slice(1));
+  }
+
+  async function loadEntries() {
+    try {
+      const res = await fetch('/api/entries');
+      entries = res.ok ? await res.json() : [];
+    } catch (e) {
+      entries = [];
+    }
+    loaded = true;
+  }
+  async function createEntry(payload) {
+    const res = await fetch('/api/entries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Failed to save entry');
+    return res.json();
+  }
+  async function deleteEntryRemote(id) {
+    const res = await fetch('/api/entries/' + encodeURIComponent(id), { method: 'DELETE' });
+    if (!res.ok) throw new Error('Failed to delete entry');
+  }
+
+  function burstSvg() {
+    return '<svg viewBox="0 0 100 100"><polygon points="50,0 61,20 80,10 78,32 100,35 85,50 100,65 78,68 80,90 61,80 50,100 39,80 20,90 22,68 0,65 15,50 0,35 22,32 20,10 39,20" fill="var(--poor)" opacity="0.9"/></svg>';
+  }
+
+  function render() {
+    const app = document.getElementById('mj-app');
+    app.innerHTML = `
+      <div class="mj-header">
+        <div class="mj-title-block">
+          <div class="mj-mark">${burstSvg()}</div>
+          <div>
+            <div class="mj-title">INTAKE <span>JOURNAL</span></div>
+            <div class="mj-subtitle">Notice the pattern, not the number</div>
+          </div>
+        </div>
+      </div>
+      <div class="mj-tabs">
+        <button class="mj-tab ${currentTab==='journal'?'active':''}" data-tab="journal">Journal</button>
+        <button class="mj-tab ${currentTab==='trends'?'active':''}" data-tab="trends">Trends</button>
+        <button class="mj-tab ${currentTab==='foods'?'active':''}" data-tab="foods">Top Foods</button>
+      </div>
+      <div class="mj-panel ${currentTab==='journal'?'active':''}" id="mj-panel-journal"></div>
+      <div class="mj-panel ${currentTab==='trends'?'active':''}" id="mj-panel-trends"></div>
+      <div class="mj-panel ${currentTab==='foods'?'active':''}" id="mj-panel-foods"></div>
+    `;
+    app.querySelectorAll('.mj-tab').forEach(btn => {
+      btn.addEventListener('click', () => { currentTab = btn.dataset.tab; render(); });
+    });
+    if (currentTab === 'journal') renderJournal();
+    if (currentTab === 'trends') renderTrends();
+    if (currentTab === 'foods') renderFoods();
+  }
+
+  function renderJournal() {
+    const panel = document.getElementById('mj-panel-journal');
+    const dayEntries = entries.filter(e => e.date === currentDate);
+    const counts = { good: 0, fair: 0, poor: 0 };
+    dayEntries.forEach(e => counts[e.category]++);
+    const total = dayEntries.length;
+
+    panel.innerHTML = `
+      <div class="mj-daynav">
+        <button class="mj-daynav-btn" id="mj-prev">‹</button>
+        <div class="mj-daynav-label">
+          <div class="mj-daynav-date">${formatDateDisplay(currentDate)}</div>
+          <div class="mj-daynav-rel">${relLabel(currentDate)}</div>
+        </div>
+        <button class="mj-daynav-btn" id="mj-next" ${currentDate>=todayStr()?'style="opacity:.35;pointer-events:none;"':''}>›</button>
+        ${currentDate!==todayStr() ? '<button class="mj-daynav-today" id="mj-today">Today</button>' : ''}
+      </div>
+      ${total > 0 ? `
+      <div class="mj-daysummary">
+        ${counts.good ? `<div class="mj-daysummary-seg" style="width:${counts.good/total*100}%;background:var(--good)"></div>` : ''}
+        ${counts.fair ? `<div class="mj-daysummary-seg" style="width:${counts.fair/total*100}%;background:var(--fair)"></div>` : ''}
+        ${counts.poor ? `<div class="mj-daysummary-seg" style="width:${counts.poor/total*100}%;background:var(--poor)"></div>` : ''}
+      </div>` : ''}
+
+      <div class="mj-card">
+        <div class="mj-card-title">Log something</div>
+        <span class="mj-field-label">Meal</span>
+        <div class="mj-chiprow" id="mj-mealchips">
+          ${MEALS.map(m => `<button class="mj-chip ${formMeal===m?'active':''}" data-meal="${m}">${m}</button>`).join('')}
+        </div>
+        <span class="mj-field-label">How does it stack up?</span>
+        <div class="mj-catrow">
+          ${Object.entries(CAT_META).map(([key, meta]) => `
+            <button class="mj-catbtn cat-${key} ${formCategory===key?'active':''}" data-cat="${key}">
+              <div class="mj-burst"></div>
+              <div class="mj-caticon">${meta.icon}</div>
+              <div class="mj-catlabel">${meta.label}</div>
+              <div class="mj-catsub">${meta.sub}</div>
+            </button>
+          `).join('')}
+        </div>
+        <div class="mj-field">
+          <span class="mj-field-label">Foods (comma separated)</span>
+          <input class="mj-input" id="mj-foods" placeholder="e.g. grilled chicken, spinach, brown rice" />
+        </div>
+        <div class="mj-field">
+          <span class="mj-field-label">Notes (optional)</span>
+          <textarea class="mj-textarea" id="mj-notes" placeholder="Portion size, how you felt, context…"></textarea>
+        </div>
+        <button class="mj-submit" id="mj-submit">Add to journal</button>
+      </div>
+
+      <div id="mj-entrylist"></div>
+    `;
+
+    renderEntryList(dayEntries);
+
+    document.getElementById('mj-prev').addEventListener('click', () => { currentDate = addDays(currentDate, -1); renderJournal(); });
+    document.getElementById('mj-next').addEventListener('click', () => { currentDate = addDays(currentDate, 1); renderJournal(); });
+    const todayBtn = document.getElementById('mj-today');
+    if (todayBtn) todayBtn.addEventListener('click', () => { currentDate = todayStr(); renderJournal(); });
+
+    panel.querySelectorAll('[data-meal]').forEach(chip => {
+      chip.addEventListener('click', () => { formMeal = chip.dataset.meal; renderJournal(); });
+    });
+    panel.querySelectorAll('[data-cat]').forEach(btn => {
+      btn.addEventListener('click', () => { formCategory = btn.dataset.cat; renderJournal(); });
+    });
+
+    document.getElementById('mj-submit').addEventListener('click', async () => {
+      const foodsInput = document.getElementById('mj-foods').value.trim();
+      const notes = document.getElementById('mj-notes').value.trim();
+      if (!formCategory) { flashRequired('mj-submit', 'Pick Good, Fair, or Poor'); return; }
+      if (!foodsInput) { document.getElementById('mj-foods').focus(); document.getElementById('mj-foods').style.borderColor = 'var(--poor)'; return; }
+      const foods = foodsInput.split(',').map(f => f.trim()).filter(Boolean);
+      const submitBtn = document.getElementById('mj-submit');
+      submitBtn.disabled = true;
+      try {
+        const entry = await createEntry({ date: currentDate, meal: formMeal, category: formCategory, foods, notes });
+        entries.push(entry);
+        lastAddedId = entry.id;
+        formCategory = null;
+        renderJournal();
+      } catch (e) {
+        flashRequired('mj-submit', 'Save failed — try again');
+        submitBtn.disabled = false;
+      }
+    });
+  }
+
+  function flashRequired(btnId, msg) {
+    const btn = document.getElementById(btnId);
+    const original = btn.textContent;
+    btn.textContent = msg;
+    btn.style.background = 'var(--poor)';
+    btn.style.color = '#fff';
+    setTimeout(() => { btn.textContent = original; btn.style.background = ''; btn.style.color = ''; }, 1400);
+  }
+
+  function renderEntryList(dayEntries) {
+    const wrap = document.getElementById('mj-entrylist');
+    if (dayEntries.length === 0) {
+      wrap.innerHTML = `<div class="mj-empty"><div class="mj-empty-icon">◌</div>Nothing logged for this day yet.</div>`;
+      return;
+    }
+    const groups = {};
+    MEALS.forEach(m => groups[m] = []);
+    dayEntries.slice().sort((a,b) => a.createdAt - b.createdAt).forEach(e => {
+      if (!groups[e.meal]) groups[e.meal] = [];
+      groups[e.meal].push(e);
+    });
+    let html = '';
+    Object.entries(groups).forEach(([meal, list]) => {
+      if (list.length === 0) return;
+      html += `<div class="mj-meal-group"><div class="mj-meal-heading">${meal}</div>`;
+      list.forEach(e => {
+        html += `
+          <div class="mj-entry ${e.id===lastAddedId?'mj-entry-new':''}" data-id="${e.id}">
+            <div class="mj-entry-dot cat-${e.category}"></div>
+            <div class="mj-entry-body">
+              <div class="mj-entry-foods">${e.foods.map(escapeHtml).join(', ')}</div>
+              ${e.notes ? `<div class="mj-entry-notes">${escapeHtml(e.notes)}</div>` : ''}
+              <div class="mj-entry-meta">${new Date(e.createdAt).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})} · ${CAT_META[e.category].label}</div>
+            </div>
+            <button class="mj-entry-del" data-del="${e.id}">✕</button>
+          </div>
+        `;
+      });
+      html += `</div>`;
+    });
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.del;
+        try {
+          await deleteEntryRemote(id);
+          entries = entries.filter(e => e.id !== id);
+          renderJournal();
+        } catch (e) {
+          btn.textContent = '!';
+        }
+      });
+    });
+    lastAddedId = null;
+  }
+
+  function periodStartDate(periodDays) {
+    if (periodDays === 'all') return null;
+    return addDays(todayStr(), -(periodDays - 1));
+  }
+
+  function filterByPeriod(periodDays) {
+    const start = periodStartDate(periodDays);
+    if (!start) return entries.slice();
+    return entries.filter(e => e.date >= start && e.date <= todayStr());
+  }
+
+  function renderTrends() {
+    const panel = document.getElementById('mj-panel-trends');
+    const periods = [[7,'7D'], [30,'30D'], [90,'90D'], ['all','ALL']];
+    panel.innerHTML = `
+      <div class="mj-period-row" id="mj-trend-periods">
+        ${periods.map(([val,label]) => `<button class="mj-period-btn ${trendsPeriod===val?'active':''}" data-period="${val}">${label}</button>`).join('')}
+      </div>
+      <div id="mj-trend-body"></div>
+    `;
+    panel.querySelectorAll('[data-period]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.period;
+        trendsPeriod = v === 'all' ? 'all' : Number(v);
+        renderTrends();
+      });
+    });
+    renderTrendBody();
+  }
+
+  function renderTrendBody() {
+    const body = document.getElementById('mj-trend-body');
+    const set = filterByPeriod(trendsPeriod);
+    if (set.length === 0) {
+      body.innerHTML = `<div class="mj-empty"><div class="mj-empty-icon">◌</div>No entries logged in this period yet.</div>`;
+      return;
+    }
+    const counts = { good: 0, fair: 0, poor: 0 };
+    set.forEach(e => counts[e.category]++);
+    const total = set.length;
+    const avgScore = (set.reduce((s,e) => s + SCORE[e.category], 0) / total * 10).toFixed(1);
+
+    let html = `
+      <div class="mj-statgrid">
+        <div class="mj-statcard"><div class="mj-statval">${total}</div><div class="mj-statlabel">Entries</div></div>
+        <div class="mj-statcard"><div class="mj-statval" style="color:var(--good)">${Math.round(counts.good/total*100)}%</div><div class="mj-statlabel">Good</div></div>
+        <div class="mj-statcard"><div class="mj-statval" style="color:var(--poor)">${Math.round(counts.poor/total*100)}%</div><div class="mj-statlabel">Poor</div></div>
+        <div class="mj-statcard"><div class="mj-statval">${avgScore}</div><div class="mj-statlabel">Avg / 10</div></div>
+      </div>
+
+      <div class="mj-breakdown-title">Overall composition</div>
+      <div class="mj-breakdown-bar">
+        ${counts.good ? `<div class="mj-breakdown-seg" style="width:${counts.good/total*100}%;background:var(--good)">${Math.round(counts.good/total*100)}%</div>` : ''}
+        ${counts.fair ? `<div class="mj-breakdown-seg" style="width:${counts.fair/total*100}%;background:var(--fair)">${Math.round(counts.fair/total*100)}%</div>` : ''}
+        ${counts.poor ? `<div class="mj-breakdown-seg" style="width:${counts.poor/total*100}%;background:var(--poor)">${Math.round(counts.poor/total*100)}%</div>` : ''}
+      </div>
+      <div class="mj-breakdown-legend">
+        <span><span class="mj-legend-dot" style="background:var(--good)"></span>Good</span>
+        <span><span class="mj-legend-dot" style="background:var(--fair)"></span>Fair</span>
+        <span><span class="mj-legend-dot" style="background:var(--poor)"></span>Poor</span>
+      </div>
+
+      ${renderDailyMixChart(set)}
+    `;
+    body.innerHTML = html;
+  }
+
+  function renderDailyMixChart(set) {
+    const dates = set.map(e => e.date).sort();
+    const minDate = dates[0];
+    const maxDate = dates[dates.length - 1];
+    const span = Math.max(1, daysBetween(minDate, maxDate) + 1);
+    const bucketSize = Math.max(1, Math.ceil(span / 16));
+    const numBuckets = Math.ceil(span / bucketSize);
+
+    const buckets = Array.from({length: numBuckets}, () => ({good:0, fair:0, poor:0}));
+    set.forEach(e => {
+      const offset = daysBetween(minDate, e.date);
+      const idx = Math.min(numBuckets - 1, Math.floor(offset / bucketSize));
+      buckets[idx][e.category]++;
+    });
+    const maxTotal = Math.max(1, ...buckets.map(b => b.good + b.fair + b.poor));
+
+    const bars = buckets.map(b => {
+      const t = b.good + b.fair + b.poor;
+      if (t === 0) return `<div class="mj-chart-bar-col" style="height:2px;align-self:flex-end;"></div>`;
+      const h = Math.max(6, (t / maxTotal) * 100);
+      return `<div class="mj-chart-bar-col" style="height:${h}%">
+        ${b.good ? `<div class="mj-chart-seg" style="height:${b.good/t*100}%;background:var(--good)"></div>` : ''}
+        ${b.fair ? `<div class="mj-chart-seg" style="height:${b.fair/t*100}%;background:var(--fair)"></div>` : ''}
+        ${b.poor ? `<div class="mj-chart-seg" style="height:${b.poor/t*100}%;background:var(--poor)"></div>` : ''}
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="mj-chart-wrap">
+        <div class="mj-chart-title">Daily mix ${bucketSize > 1 ? `(${bucketSize}-day buckets)` : ''}</div>
+        <div class="mj-chart-bars">${bars}</div>
+        <div class="mj-chart-range"><span>${formatShort(minDate)}</span><span>${formatShort(maxDate)}</span></div>
+      </div>
+    `;
+  }
+
+  function formatShort(dateStr) {
+    const [y,m,d] = dateStr.split('-').map(Number);
+    return new Date(y, m-1, d).toLocaleDateString(undefined, {month:'short', day:'numeric'});
+  }
+
+  function renderFoods() {
+    const panel = document.getElementById('mj-panel-foods');
+    const periods = [[7,'7D'], [30,'30D'], [90,'90D'], ['all','ALL']];
+    panel.innerHTML = `
+      <div class="mj-period-row" id="mj-food-periods">
+        ${periods.map(([val,label]) => `<button class="mj-period-btn ${foodsPeriod===val?'active':''}" data-period="${val}">${label}</button>`).join('')}
+      </div>
+      <div id="mj-food-body"></div>
+    `;
+    panel.querySelectorAll('[data-period]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.period;
+        foodsPeriod = v === 'all' ? 'all' : Number(v);
+        renderFoods();
+      });
+    });
+    renderFoodBody();
+  }
+
+  function renderFoodBody() {
+    const body = document.getElementById('mj-food-body');
+    const set = filterByPeriod(foodsPeriod);
+    if (set.length === 0) {
+      body.innerHTML = `<div class="mj-empty"><div class="mj-empty-icon">◌</div>No foods logged in this period yet.</div>`;
+      return;
+    }
+    const tally = {};
+    set.forEach(e => {
+      e.foods.forEach(f => {
+        const key = f.toLowerCase();
+        if (!tally[key]) tally[key] = { display: titleCase(f), count: 0, good: 0, fair: 0, poor: 0 };
+        tally[key].count++;
+        tally[key][e.category]++;
+      });
+    });
+    const ranked = Object.values(tally).sort((a,b) => b.count - a.count).slice(0, 15);
+
+    body.innerHTML = ranked.map((f, i) => `
+      <div class="mj-foodrow">
+        <div class="mj-foodrank">${i+1}</div>
+        <div class="mj-foodname">${escapeHtml(f.display)}</div>
+        <div class="mj-foodbar">
+          ${f.good ? `<div style="width:${f.good/f.count*100}%;background:var(--good)"></div>` : ''}
+          ${f.fair ? `<div style="width:${f.fair/f.count*100}%;background:var(--fair)"></div>` : ''}
+          ${f.poor ? `<div style="width:${f.poor/f.count*100}%;background:var(--poor)"></div>` : ''}
+        </div>
+        <div class="mj-foodcount">×${f.count}</div>
+      </div>
+    `).join('');
+  }
+
+  loadEntries().then(render);
+})();
+</script>
+
+</body>
+</html>
