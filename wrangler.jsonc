@@ -11,7 +11,7 @@
     {
       "binding": "DB",
       "database_name": "meal-journal-db",
-      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID"
+      "database_id": "1a69ac78-e6ee-493a-8e5a-c162bc563bc3"
     }
   ]
 }
